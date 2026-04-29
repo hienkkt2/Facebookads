@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function emailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return emailVerified() && request.auth.token.email == 'Doanhienrocker@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Lesson Validation
+    function isValidLesson(data) {
+      return data.keys().hasAll(['title', 'youtubeUrl', 'order']) &&
+             data.keys().size() >= 3 && data.keys().size() <= 6 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.youtubeUrl is string && data.youtubeUrl.size() > 0 && data.youtubeUrl.size() <= 500 &&
+             data.order is int &&
+             ( !('description' in data) || (data.description is string && data.description.size() <= 2000) ) &&
+             ( !('createdAt' in data) || data.createdAt == request.time );
+    }
+
+    match /lessons/{lessonId} {
+      allow list: if isSignedIn() && emailVerified();
+      allow get: if isSignedIn() && emailVerified() && isValidId(lessonId);
+      
+      allow create: if isAdmin() && isValidLesson(incoming());
+      
+      allow update: if isAdmin() && isValidLesson(incoming()) && (
+        // Simple update for now, allowing all fields if admin
+        incoming().diff(existing()).affectedKeys().hasAny(['title', 'youtubeUrl', 'order', 'description'])
+      );
+      
+      allow delete: if isAdmin();
+    }
+  }
+}

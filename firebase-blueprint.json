@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "Course": {
+      "title": "Course",
+      "description": "Thông tin chung về khoá học",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Tên khoá học" },
+        "description": { "type": "string", "description": "Mô tả ngắn" },
+        "instructor": { "type": "string", "description": "Tên giảng viên" }
+      },
+      "required": ["title"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Thông tin chi tiết từng bài học",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Tên bài học" },
+        "youtubeUrl": { "type": "string", "description": "Link video YouTube" },
+        "order": { "type": "integer", "description": "Thứ tự sắp xếp" },
+        "description": { "type": "string", "description": "Mô tả bài học" }
+      },
+      "required": ["title", "youtubeUrl", "order"]
+    }
+  },
+  "firestore": {
+    "settings/general": {
+      "schema": "object",
+      "description": "Cài đặt tổng quan của ứng dụng (ví dụ: zaloNumber)"
+    },
+    "lessons": {
+      "schema": "Lesson",
+      "description": "Danh sách các video bài học"
+    }
+  }
+}

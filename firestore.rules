@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function emailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return emailVerified() && request.auth.token.email.lower() == 'doanhienrocker@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLesson(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.youtubeUrl is string && data.youtubeUrl.size() > 0 && data.youtubeUrl.size() <= 500 &&
+             (data.order is int || data.order is float) &&
+             ( !('description' in data) || (data.description is string && data.description.size() <= 5000) );
+    }
+
+    function isStudent() {
+      return emailVerified() && exists(/databases/$(database)/documents/students/$(request.auth.token.email.lower()));
+    }
+
+    match /lessons/{lessonId} {
+      allow list: if isSignedIn() && emailVerified() && (isAdmin() || isStudent());
+      allow get: if isSignedIn() && emailVerified() && (isAdmin() || isStudent()) && isValidId(lessonId);
+      allow create: if isAdmin() && isValidLesson(incoming());
+      allow update: if isAdmin() && isValidLesson(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'youtubeUrl', 'order', 'description'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /students/{email} {
+      allow read: if isSignedIn() && (isAdmin() || (emailVerified() && request.auth.token.email.lower() == email.lower()));
+      allow write: if isAdmin();
+    }
+
+    match /settings/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

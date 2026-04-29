@@ -55,14 +55,14 @@ export default function App() {
   const [newStudentEmail, setNewStudentEmail] = useState('');
   const [isAuthorized, setIsAuthorized] = useState(false);
 
-  const isActualAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
+  const isActualAdmin = user?.email?.toLowerCase().trim() === ADMIN_EMAIL;
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(false);
       // Auto-switch to admin mode if admin logs in
-      if (currentUser?.email?.toLowerCase() === ADMIN_EMAIL) {
+      if (currentUser?.email?.toLowerCase().trim() === ADMIN_EMAIL) {
         setIsAdminMode(true);
       }
     });
@@ -259,8 +259,10 @@ export default function App() {
                 </button>
               )}
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg">
-                <User size={16} className="text-slate-400" />
-                <span className="text-sm font-medium text-slate-600 hidden sm:inline">{user.email}</span>
+                <User size={16} className={cn("text-slate-400", isActualAdmin && "text-orange-500")} />
+                <span className="text-sm font-medium text-slate-600 hidden sm:inline">
+                  {user.email} {isActualAdmin && "(Admin)"}
+                </span>
                 <button 
                   onClick={() => auth.signOut()}
                   className="ml-2 text-slate-400 hover:text-red-500 transition-colors"
